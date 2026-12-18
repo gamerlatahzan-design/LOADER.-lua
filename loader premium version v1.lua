@@ -57,15 +57,6 @@ local SupportedGames = {
                 ScriptURL = "SourceCodeTBDVIPLiteVersion.lua"
             }
         }
-    },
-    [3623096087] = {
-        GameName = "Muscle Legends",
-        Options = {
-            {
-                Name = "Muscle Legends",
-                ScriptURL = "SourceCodeMuscleLegends.lua"
-            }
-        }
     }
 }
 

@@ -1,5 +1,5 @@
 -- [[ LOUIS HUB: SIMPLIFIED HYBRID LOADER ]]
--- AUTH: Louis | VERSION: 1.8 (PREMIUM - WITH AUTO-DIRECT EXECUTION)
+-- AUTH: Louis | VERSION: 1.8 (FREE - WITH AUTO-DIRECT EXECUTION)
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -24,7 +24,7 @@ local BASE_URLS = {
 -- [[ DATABASE MAPPING WITH VERSION OPTIONS ]]
 local SupportedGames = {
     [11379739543] = {
-        GameName = "Timebomb Duels VIP Version",
+        GameName = "Timebomb Duels Free Version",
         Options = {
             {
                 Name = "Timebomb Duels Max",
@@ -39,7 +39,7 @@ local SupportedGames = {
         }
     },
     [98752102030179] = {
-        GameName = "Timebomb Duels VIP Version (Pro Server)",
+        GameName = "Timebomb Duels Free Version (Pro Server)",
         Options = {
             {
                 Name = "Timebomb Duels Max",
@@ -54,7 +54,7 @@ local SupportedGames = {
         }
     },
     [100178831086674] = {
-        GameName = "Time Bomb AnkleBreak VIP Version",
+        GameName = "Time Bomb AnkleBreak Free Version",
         Options = {
             {
                 Name = "Time Bomb AnkleBreak Max",
@@ -383,7 +383,7 @@ local function CreateSelectorUI(gameData, onSelected)
     Title.Size = UDim2.new(1, 0, 0, 25)
     Title.Position = UDim2.new(0, 0, 0, 10)
     Title.BackgroundTransparency = 1
-    Title.Text = "LOUIS HUB PREMIUM"
+    Title.Text = "LOUIS HUB FREE"
     Title.TextColor3 = Color3.fromRGB(255, 255, 255)
     Title.Font = Enum.Font.GothamBold
     Title.TextSize = 14

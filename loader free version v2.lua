@@ -1,5 +1,5 @@
 -- [[ LOUIS HUB: SIMPLIFIED HYBRID LOADER ]]
--- AUTH: Louis | VERSION: 1.8 (FREE - WITH AUTO-DIRECT EXECUTION)
+-- AUTH: Louis | VERSION: 1.8 (PREMIUM - WITH AUTO-DIRECT EXECUTION)
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -14,47 +14,67 @@ end
 -- Clipboard fallback resolver
 local setclipboard = setclipboard or toclipboard or set_clipboard or (syn and syn.write_clipboard)
 
--- [[ BASE GITHUB URL ]]
-local BASE_URL = "https://raw.githubusercontent.com/gamerlatahzan-design/SSLH-SourceCode-/main/"
+-- [[ BASE GITHUB URLS ]]
+-- Repo 1: gamerlatahzan-design | Repo 2: lucaricvoss-cell
+local BASE_URLS = {
+    "https://raw.githubusercontent.com/gamerlatahzan-design/SSLH-SourceCode-/refs/heads/main/",
+    "https://raw.githubusercontent.com/lucaricvoss-cell/AKSNSNANA/refs/heads/main/"
+}
 
--- [[ DATABASE MAPPING (Place ID / Game ID) ]]
+-- [[ DATABASE MAPPING WITH VERSION OPTIONS ]]
 local SupportedGames = {
     [11379739543] = {
-        GameName = "Timebomb Duels Free Version",
+        GameName = "Timebomb Duels VIP Version",
         Options = {
             {
                 Name = "Timebomb Duels Max",
-                ScriptURL = "SourceCodeTBDFreeMaxVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
+                Repo = 1
             },
             {
                 Name = "Timebomb Duels Lite",
-                ScriptURL = "SourceCodeTBDFreeLiteVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua",
+                Repo = 1
             }
         }
     },
     [98752102030179] = {
-        GameName = "Timebomb Duels Free Version (Pro Server)",
+        GameName = "Timebomb Duels VIP Version (Pro Server)",
         Options = {
             {
-                Name = "Timebomb Duels Free",
-                ScriptURL = "SourceCodeTBDFreeMaxVersion.lua"
+                Name = "Timebomb Duels Max",
+                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
+                Repo = 1
             },
             {
                 Name = "Timebomb Duels Lite",
-                ScriptURL = "SourceCodeTBDFreeLiteVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua",
+                Repo = 1
             }
         }
     },
     [100178831086674] = {
-        GameName = "Time Bomb AnkleBreak Free Version",
+        GameName = "Time Bomb AnkleBreak VIP Version",
         Options = {
             {
                 Name = "Time Bomb AnkleBreak Max",
-                ScriptURL = "SourceCodeTBDFreeMaxVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
+                Repo = 1
             },
             {
                 Name = "Time Bomb AnkleBreak Lite",
-                ScriptURL = "SourceCodeTBDFreeLiteVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua",
+                Repo = 1
+            }
+        }
+    },
+    [86473586185495] = {
+        GameName = "Chop A Tree & Grow An Egg",
+        Options = {
+            {
+                Name = "CAT&GAE",
+                ScriptURL = "LouisHub_ChopEgg_Free.lua",
+                Repo = 2
             }
         }
     }
@@ -64,7 +84,7 @@ local CurrentPlaceID = game.PlaceId
 local CurrentUniverseID = game.GameId
 local GameData = SupportedGames[CurrentPlaceID] or SupportedGames[CurrentUniverseID]
 
--- Map ID Validation & Fallback Logic (Dikosongkan sesuai permintaan)
+-- Map ID Validation & Fallback Logic (Method dikosongkan)
 if not GameData then
     GameData = {
         GameName = "Universal",
@@ -77,39 +97,69 @@ if not GameData then
     }
 end
 
+-- [[ WHITELIST VERIFICATION (DISABLED) ]]
+local function VerifyWhitelist()
+    return true
+end
+
 -- [[ FETCH & EXECUTION ]]
 local function ExecuteScript(selectedOption)
+    if not VerifyWhitelist() then
+        return
+    end
+
     if not selectedOption or not selectedOption.ScriptURL or selectedOption.ScriptURL == "" then
         return
     end
 
-    local content
-    for i = 1, 3 do
-        local success, res = pcall(function() 
-            return game:HttpGet(BASE_URL .. selectedOption.ScriptURL .. "?cache=" .. math.random(1, 999999)) 
-        end)
-        if success and res and res ~= "404: Not Found" then 
-            content = res 
-            break 
-        end
-        task.wait(1)
+    -- Urutan repo: repo pilihan option dulu, baru repo satunya buat fallback
+    local orderedBases = {}
+    local preferred = tonumber(selectedOption.Repo) or 1
+
+    if BASE_URLS[preferred] then
+        table.insert(orderedBases, BASE_URLS[preferred])
     end
 
-    if not content then
+    for i, base in ipairs(BASE_URLS) do
+        if i ~= preferred then
+            table.insert(orderedBases, base)
+        end
+    end
+
+    local mainFunc
+
+    for attempt = 1, 3 do
+        for _, base in ipairs(orderedBases) do
+            local success, res = pcall(function()
+                return game:HttpGet(base .. selectedOption.ScriptURL .. "?cache=" .. math.random(1, 999999))
+            end)
+
+            if success and type(res) == "string" and res ~= "" and not res:match("^404") then
+                local compileOk, fn = pcall(loadstring, res)
+
+                if compileOk and type(fn) == "function" then
+                    mainFunc = fn
+                    warn("[LouisHub] Loaded", selectedOption.Name, "from", base)
+                    break
+                end
+            end
+        end
+
+        if mainFunc then
+            break
+        end
+
+        if attempt < 3 then
+            task.wait(1)
+        end
+    end
+
+    if not mainFunc then
         SecureKick("LOUIS HUB: Failed to download script assets.")
         return
     end
 
-    -- Execute script via standard loadstring
-    local compileSuccess, mainFunc = pcall(loadstring, content)
-    if compileSuccess and type(mainFunc) == "function" then
-        local runSuccess, runResult = pcall(mainFunc)
-        if not runSuccess then
-            warn("LOUIS HUB: Runtime error during execution: " .. tostring(runResult))
-        end
-    else
-        SecureKick("LOUIS HUB: Failed to process script.")
-    end
+    task.spawn(mainFunc)
 end
 
 -- [[ UI SELECTION GENERATOR ]]
@@ -154,7 +204,7 @@ local function CreateSelectorUI(gameData, onSelected)
     InfoFrame.Position = UDim2.new(0.5, -165, 0.5, 0)
     InfoFrame.Size = UDim2.new(0, 230, 0, 0)
     InfoFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-    InfoFrame.BackgroundTransparency = 0.4
+    InfoFrame.BackgroundTransparency = 0.4 -- 40% Background Transparency
     InfoFrame.BorderSizePixel = 0
     InfoFrame.ClipsDescendants = true
     InfoFrame.Parent = ScreenGui
@@ -211,7 +261,7 @@ local function CreateSelectorUI(gameData, onSelected)
     InfoListLayout.Padding = UDim.new(0, 6)
     InfoListLayout.Parent = InfoContent
 
-    -- Lite Info Section
+    -- Lite Info Section (Lucide Icon: zap via rbxthumb)
     local LiteHeaderRow = Instance.new("Frame")
     LiteHeaderRow.Size = UDim2.new(1, 0, 0, 16)
     LiteHeaderRow.BackgroundTransparency = 1
@@ -258,7 +308,7 @@ local function CreateSelectorUI(gameData, onSelected)
     Separator.BorderSizePixel = 0
     Separator.Parent = InfoContent
 
-    -- Max Info Section
+    -- Max Info Section (Lucide Icon: flame via rbxthumb)
     local MaxHeaderRow = Instance.new("Frame")
     MaxHeaderRow.Size = UDim2.new(1, 0, 0, 16)
     MaxHeaderRow.BackgroundTransparency = 1
@@ -307,7 +357,7 @@ local function CreateSelectorUI(gameData, onSelected)
     MainFrame.Position = UDim2.new(0.5, 115, 0.5, -32)
     MainFrame.Size = UDim2.new(0, 310, 0, 0)
     MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-    MainFrame.BackgroundTransparency = 0.4
+    MainFrame.BackgroundTransparency = 0.4 -- 40% Background Transparency
     MainFrame.BorderSizePixel = 0
     MainFrame.ClipsDescendants = true
     MainFrame.Parent = ScreenGui
@@ -333,7 +383,7 @@ local function CreateSelectorUI(gameData, onSelected)
     Title.Size = UDim2.new(1, 0, 0, 25)
     Title.Position = UDim2.new(0, 0, 0, 10)
     Title.BackgroundTransparency = 1
-    Title.Text = "LOUIS HUB FREE"
+    Title.Text = "LOUIS HUB PREMIUM"
     Title.TextColor3 = Color3.fromRGB(255, 255, 255)
     Title.Font = Enum.Font.GothamBold
     Title.TextSize = 14
@@ -420,6 +470,7 @@ local function CreateSelectorUI(gameData, onSelected)
 
         -- Close UI & Exit Blur Animation On Select
         Button.MouseButton1Click:Connect(function()
+            -- Play Exit Tweens
             local closeMain = TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
                 Size = UDim2.new(0, 310, 0, 0)
             })
@@ -451,7 +502,7 @@ local function CreateSelectorUI(gameData, onSelected)
     DiscordFrame.Position = UDim2.new(0.5, 115, 0.5, (targetHeight / 2) - 22)
     DiscordFrame.Size = UDim2.new(0, 310, 0, 52)
     DiscordFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-    DiscordFrame.BackgroundTransparency = 0.4
+    DiscordFrame.BackgroundTransparency = 0.4 -- 40% Background Transparency
     DiscordFrame.BorderSizePixel = 0
     DiscordFrame.AutoButtonColor = false
     DiscordFrame.Text = ""

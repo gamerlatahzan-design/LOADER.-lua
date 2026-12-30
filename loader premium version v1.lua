@@ -14,8 +14,12 @@ end
 -- Clipboard fallback resolver
 local setclipboard = setclipboard or toclipboard or set_clipboard or (syn and syn.write_clipboard)
 
--- [[ BASE GITHUB URL ]]
-local BASE_URL = "https://raw.githubusercontent.com/gamerlatahzan-design/SSLH-SourceCode-/refs/heads/main/"
+-- [[ BASE GITHUB URLS ]]
+-- Repo 1: gamerlatahzan-design | Repo 2: lucaricvoss-cell
+local BASE_URLS = {
+    "https://raw.githubusercontent.com/gamerlatahzan-design/SSLH-SourceCode-/refs/heads/main/",
+    "https://raw.githubusercontent.com/lucaricvoss-cell/AKSNSNANA/refs/heads/main/"
+}
 
 -- [[ DATABASE MAPPING WITH VERSION OPTIONS ]]
 local SupportedGames = {
@@ -24,11 +28,13 @@ local SupportedGames = {
         Options = {
             {
                 Name = "Timebomb Duels Max",
-                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
+                Repo = 1
             },
             {
                 Name = "Timebomb Duels Lite",
-                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua",
+                Repo = 1
             }
         }
     },
@@ -37,11 +43,13 @@ local SupportedGames = {
         Options = {
             {
                 Name = "Timebomb Duels Max",
-                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
+                Repo = 1
             },
             {
                 Name = "Timebomb Duels Lite",
-                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua",
+                Repo = 1
             }
         }
     },
@@ -50,11 +58,23 @@ local SupportedGames = {
         Options = {
             {
                 Name = "Time Bomb AnkleBreak Max",
-                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
+                Repo = 1
             },
             {
                 Name = "Time Bomb AnkleBreak Lite",
-                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua"
+                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua",
+                Repo = 1
+            }
+        }
+    },
+    [86473586185495] = {
+        GameName = "Chop A Tree & Grow An Egg",
+        Options = {
+            {
+                Name = "CAT&GAE",
+                ScriptURL = "LouisHub_ChopEgg.lua",
+                Repo = 2
             }
         }
     }
@@ -92,29 +112,54 @@ local function ExecuteScript(selectedOption)
         return
     end
 
-    local content
-    for i = 1, 3 do
-        local success, res = pcall(function() 
-            return game:HttpGet(BASE_URL .. selectedOption.ScriptURL .. "?cache=" .. math.random(1, 999999)) 
-        end)
-        if success and res and res ~= "404: Not Found" then 
-            content = res 
-            break 
-        end
-        task.wait(1)
+    -- Urutan repo: repo pilihan option dulu, baru repo satunya buat fallback
+    local orderedBases = {}
+    local preferred = tonumber(selectedOption.Repo) or 1
+
+    if BASE_URLS[preferred] then
+        table.insert(orderedBases, BASE_URLS[preferred])
     end
 
-    if not content then
+    for i, base in ipairs(BASE_URLS) do
+        if i ~= preferred then
+            table.insert(orderedBases, base)
+        end
+    end
+
+    local mainFunc
+
+    for attempt = 1, 3 do
+        for _, base in ipairs(orderedBases) do
+            local success, res = pcall(function()
+                return game:HttpGet(base .. selectedOption.ScriptURL .. "?cache=" .. math.random(1, 999999))
+            end)
+
+            if success and type(res) == "string" and res ~= "" and not res:match("^404") then
+                local compileOk, fn = pcall(loadstring, res)
+
+                if compileOk and type(fn) == "function" then
+                    mainFunc = fn
+                    warn("[LouisHub] Loaded", selectedOption.Name, "from", base)
+                    break
+                end
+            end
+        end
+
+        if mainFunc then
+            break
+        end
+
+        if attempt < 3 then
+            task.wait(1)
+        end
+    end
+
+    if not mainFunc then
         SecureKick("LOUIS HUB: Failed to download script assets.")
         return
     end
 
-    local compileSuccess, mainFunc = pcall(loadstring, content)
-    if compileSuccess and type(mainFunc) == "function" then
-        task.spawn(mainFunc)
-    else
-        SecureKick("LOUIS HUB: Failed to compile script assets.")
-    end
+    task.spawn(mainFunc)
 end
 
 -- [[ UI SELECTION GENERATOR ]]

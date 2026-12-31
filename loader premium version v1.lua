@@ -1,19 +1,14 @@
 -- [[ LOUIS HUB: SIMPLIFIED HYBRID LOADER ]]
--- AUTH: Louis | VERSION: 1.9 (PREMIUM - WITH AUTO-DIRECT EXECUTION)
--- UPDATE 1.9: Added Murder Mystery 2 (MM2, Repo 2)
+-- AUTH: Louis | VERSION: 2.0 (PREMIUM - DIRECT EXECUTION, NO SELECTOR)
+-- UPDATE 2.0: Removed VIP Lite from Timebomb Duels & Time Bomb AnkleBreak.
+--             The remaining VIP Max script now executes directly.
 
 local Players = game:GetService("Players")
-local HttpService = game:GetService("HttpService")
-local TweenService = game:GetService("TweenService")
-local Lighting = game:GetService("Lighting")
 local LP = Players.LocalPlayer or Players.PlayerAdded:Wait()
 
 local function SecureKick(msg)
     pcall(function() LP:Kick(msg) end)
 end
-
--- Clipboard fallback resolver
-local setclipboard = setclipboard or toclipboard or set_clipboard or (syn and syn.write_clipboard)
 
 -- [[ BASE GITHUB URLS ]]
 -- Repo 1: gamerlatahzan-design | Repo 2: lucaricvoss-cell
@@ -22,73 +17,38 @@ local BASE_URLS = {
     "https://raw.githubusercontent.com/lucaricvoss-cell/AKSNSNANA/refs/heads/main/"
 }
 
--- [[ DATABASE MAPPING WITH VERSION OPTIONS ]]
+-- [[ DATABASE MAPPING: ONE SCRIPT PER GAME, DIRECT EXECUTION ]]
 local SupportedGames = {
     [11379739543] = {
         GameName = "Timebomb Duels VIP Version",
-        Options = {
-            {
-                Name = "Timebomb Duels Max",
-                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
-                Repo = 1
-            },
-            {
-                Name = "Timebomb Duels Lite",
-                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua",
-                Repo = 1
-            }
-        }
+        Name = "Timebomb Duels Max",
+        ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
+        Repo = 1
     },
     [98752102030179] = {
         GameName = "Timebomb Duels VIP Version (Pro Server)",
-        Options = {
-            {
-                Name = "Timebomb Duels Max",
-                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
-                Repo = 1
-            },
-            {
-                Name = "Timebomb Duels Lite",
-                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua",
-                Repo = 1
-            }
-        }
+        Name = "Timebomb Duels Max",
+        ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
+        Repo = 1
     },
     [100178831086674] = {
         GameName = "Time Bomb AnkleBreak VIP Version",
-        Options = {
-            {
-                Name = "Time Bomb AnkleBreak Max",
-                ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
-                Repo = 1
-            },
-            {
-                Name = "Time Bomb AnkleBreak Lite",
-                ScriptURL = "SourceCodeTBDVIPLiteVersion.lua",
-                Repo = 1
-            }
-        }
+        Name = "Time Bomb AnkleBreak Max",
+        ScriptURL = "SourceCodeTBDVIPMaxVersion.lua",
+        Repo = 1
     },
     [86473586185495] = {
         GameName = "Chop A Tree & Grow An Egg",
-        Options = {
-            {
-                Name = "CAT&GAE",
-                ScriptURL = "LouisHub_ChopEgg.lua",
-                Repo = 2
-            }
-        }
+        Name = "CAT&GAE",
+        ScriptURL = "LouisHub_ChopEgg.lua",
+        Repo = 2
     },
     -- Murder Mystery 2 | Place ID: 142823291 | Universe (Game) ID: 66654135
     [142823291] = {
         GameName = "Murder Mystery 2",
-        Options = {
-            {
-                Name = "MM2",
-                ScriptURL = "MM2_Hub_LouisHubUI.lua",
-                Repo = 2
-            }
-        }
+        Name = "MM2",
+        ScriptURL = "MM2_Hub_LouisHubUI.lua",
+        Repo = 2
     }
 }
 
@@ -103,12 +63,8 @@ local GameData = SupportedGames[CurrentPlaceID] or SupportedGames[CurrentUnivers
 if not GameData then
     GameData = {
         GameName = "Universal",
-        Options = {
-            {
-                Name = "Universal",
-                ScriptURL = ""
-            }
-        }
+        Name = "Universal",
+        ScriptURL = ""
     }
 end
 
@@ -118,18 +74,18 @@ local function VerifyWhitelist()
 end
 
 -- [[ FETCH & EXECUTION ]]
-local function ExecuteScript(selectedOption)
+local function ExecuteScript(scriptData)
     if not VerifyWhitelist() then
         return
     end
 
-    if not selectedOption or not selectedOption.ScriptURL or selectedOption.ScriptURL == "" then
+    if not scriptData or not scriptData.ScriptURL or scriptData.ScriptURL == "" then
         return
     end
 
-    -- Urutan repo: repo pilihan option dulu, baru repo satunya buat fallback
+    -- Urutan repo: repo utama script dulu, baru repo satunya buat fallback
     local orderedBases = {}
-    local preferred = tonumber(selectedOption.Repo) or 1
+    local preferred = tonumber(scriptData.Repo) or 1
 
     if BASE_URLS[preferred] then
         table.insert(orderedBases, BASE_URLS[preferred])
@@ -146,7 +102,7 @@ local function ExecuteScript(selectedOption)
     for attempt = 1, 3 do
         for _, base in ipairs(orderedBases) do
             local success, res = pcall(function()
-                return game:HttpGet(base .. selectedOption.ScriptURL .. "?cache=" .. math.random(1, 999999))
+                return game:HttpGet(base .. scriptData.ScriptURL .. "?cache=" .. math.random(1, 999999))
             end)
 
             if success and type(res) == "string" and res ~= "" and not res:match("^404") then
@@ -154,7 +110,7 @@ local function ExecuteScript(selectedOption)
 
                 if compileOk and type(fn) == "function" then
                     mainFunc = fn
-                    warn("[LouisHub] Loaded", selectedOption.Name, "from", base)
+                    warn("[LouisHub] Loaded", scriptData.Name, "from", base)
                     break
                 end
             end
@@ -177,483 +133,7 @@ local function ExecuteScript(selectedOption)
     task.spawn(mainFunc)
 end
 
--- [[ UI SELECTION GENERATOR ]]
-local function CreateSelectorUI(gameData, onSelected)
-    -- Target ScreenGui
-    local ScreenGui = Instance.new("ScreenGui")
-    ScreenGui.Name = "LouisHubSelector"
-    ScreenGui.ResetOnSpawn = false
-    
-    local coreGuiSuccess, coreGui = pcall(function() return game:GetService("CoreGui") end)
-    if coreGuiSuccess and coreGui then
-        ScreenGui.Parent = coreGui
-    else
-        ScreenGui.Parent = LP:WaitForChild("PlayerGui")
-    end
-
-    ---------------------------------------------------------
-    -- [0] SCREEN BLUR EFFECT (~30% INTENSITY)
-    ---------------------------------------------------------
-    local BlurEffect = Instance.new("BlurEffect")
-    BlurEffect.Name = "LouisHubBlur"
-    BlurEffect.Size = 0
-    BlurEffect.Parent = Lighting
-
-    -- Fade-in blur animation
-    TweenService:Create(BlurEffect, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-        Size = 18
-    }):Play()
-
-    -- Calculate UI Dimensions
-    local optionCount = #gameData.Options
-    local targetHeight = 50 + (optionCount * 46) + 15
-    if targetHeight < 175 then targetHeight = 175 end
-    if targetHeight > 380 then targetHeight = 380 end
-
-    ---------------------------------------------------------
-    -- [1] LEFT FRAME: VERSION INFORMATION
-    ---------------------------------------------------------
-    local InfoFrame = Instance.new("Frame")
-    InfoFrame.Name = "InfoFrame"
-    InfoFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-    InfoFrame.Position = UDim2.new(0.5, -165, 0.5, 0)
-    InfoFrame.Size = UDim2.new(0, 230, 0, 0)
-    InfoFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-    InfoFrame.BackgroundTransparency = 0.4 -- 40% Background Transparency
-    InfoFrame.BorderSizePixel = 0
-    InfoFrame.ClipsDescendants = true
-    InfoFrame.Parent = ScreenGui
-
-    local InfoCorner = Instance.new("UICorner")
-    InfoCorner.CornerRadius = UDim.new(0, 10)
-    InfoCorner.Parent = InfoFrame
-
-    local InfoStroke = Instance.new("UIStroke")
-    InfoStroke.Thickness = 1.5
-    InfoStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    InfoStroke.Parent = InfoFrame
-
-    -- Info Header
-    local InfoHeader = Instance.new("Frame")
-    InfoHeader.Name = "Header"
-    InfoHeader.Size = UDim2.new(1, 0, 0, 50)
-    InfoHeader.BackgroundTransparency = 1
-    InfoHeader.Parent = InfoFrame
-
-    local InfoTitle = Instance.new("TextLabel")
-    InfoTitle.Name = "Title"
-    InfoTitle.Size = UDim2.new(1, 0, 0, 25)
-    InfoTitle.Position = UDim2.new(0, 0, 0, 10)
-    InfoTitle.BackgroundTransparency = 1
-    InfoTitle.Text = "VERSION GUIDE"
-    InfoTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-    InfoTitle.Font = Enum.Font.GothamBold
-    InfoTitle.TextSize = 13
-    InfoTitle.Parent = InfoHeader
-
-    local InfoSubTitle = Instance.new("TextLabel")
-    InfoSubTitle.Name = "SubTitle"
-    InfoSubTitle.Size = UDim2.new(1, 0, 0, 15)
-    InfoSubTitle.Position = UDim2.new(0, 0, 0, 30)
-    InfoSubTitle.BackgroundTransparency = 1
-    InfoSubTitle.Text = "Device Performance Guide"
-    InfoSubTitle.TextColor3 = Color3.fromRGB(190, 170, 220)
-    InfoSubTitle.Font = Enum.Font.GothamSemibold
-    InfoSubTitle.TextSize = 10
-    InfoSubTitle.Parent = InfoHeader
-
-    -- Info Content
-    local InfoContent = Instance.new("Frame")
-    InfoContent.Name = "Content"
-    InfoContent.Size = UDim2.new(1, -24, 1, -55)
-    InfoContent.Position = UDim2.new(0, 12, 0, 50)
-    InfoContent.BackgroundTransparency = 1
-    InfoContent.Parent = InfoFrame
-
-    local InfoListLayout = Instance.new("UIListLayout")
-    InfoListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
-    InfoListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    InfoListLayout.Padding = UDim.new(0, 6)
-    InfoListLayout.Parent = InfoContent
-
-    -- Lite Info Section (Lucide Icon: zap via rbxthumb)
-    local LiteHeaderRow = Instance.new("Frame")
-    LiteHeaderRow.Size = UDim2.new(1, 0, 0, 16)
-    LiteHeaderRow.BackgroundTransparency = 1
-    LiteHeaderRow.Parent = InfoContent
-
-    local LiteIcon = Instance.new("ImageLabel")
-    LiteIcon.Name = "Icon"
-    LiteIcon.Size = UDim2.new(0, 15, 0, 15)
-    LiteIcon.Position = UDim2.new(0, 0, 0.5, 0)
-    LiteIcon.AnchorPoint = Vector2.new(0, 0.5)
-    LiteIcon.BackgroundTransparency = 1
-    LiteIcon.Image = "rbxthumb://type=Asset&id=7734091286&w=150&h=150"
-    LiteIcon.ImageColor3 = Color3.fromRGB(220, 180, 255)
-    LiteIcon.ScaleType = Enum.ScaleType.Fit
-    LiteIcon.Parent = LiteHeaderRow
-
-    local LiteTitle = Instance.new("TextLabel")
-    LiteTitle.Size = UDim2.new(1, -20, 1, 0)
-    LiteTitle.Position = UDim2.new(0, 20, 0, 0)
-    LiteTitle.BackgroundTransparency = 1
-    LiteTitle.Text = "LITE VERSION"
-    LiteTitle.TextColor3 = Color3.fromRGB(220, 180, 255)
-    LiteTitle.Font = Enum.Font.GothamBold
-    LiteTitle.TextSize = 11
-    LiteTitle.TextXAlignment = Enum.TextXAlignment.Left
-    LiteTitle.Parent = LiteHeaderRow
-
-    local LiteDesc = Instance.new("TextLabel")
-    LiteDesc.Size = UDim2.new(1, 0, 0, 36)
-    LiteDesc.BackgroundTransparency = 1
-    LiteDesc.Text = "Specifically designed for low-end / potato devices. Maximizes performance and reduces lag."
-    LiteDesc.TextColor3 = Color3.fromRGB(210, 210, 210)
-    LiteDesc.Font = Enum.Font.Gotham
-    LiteDesc.TextSize = 9
-    LiteDesc.TextWrapped = true
-    LiteDesc.TextXAlignment = Enum.TextXAlignment.Left
-    LiteDesc.TextYAlignment = Enum.TextYAlignment.Top
-    LiteDesc.Parent = InfoContent
-
-    -- Separator
-    local Separator = Instance.new("Frame")
-    Separator.Size = UDim2.new(1, 0, 0, 1)
-    Separator.BackgroundColor3 = Color3.fromRGB(60, 45, 80)
-    Separator.BorderSizePixel = 0
-    Separator.Parent = InfoContent
-
-    -- Max Info Section (Lucide Icon: flame via rbxthumb)
-    local MaxHeaderRow = Instance.new("Frame")
-    MaxHeaderRow.Size = UDim2.new(1, 0, 0, 16)
-    MaxHeaderRow.BackgroundTransparency = 1
-    MaxHeaderRow.Parent = InfoContent
-
-    local MaxIcon = Instance.new("ImageLabel")
-    MaxIcon.Name = "Icon"
-    MaxIcon.Size = UDim2.new(0, 15, 0, 15)
-    MaxIcon.Position = UDim2.new(0, 0, 0.5, 0)
-    MaxIcon.AnchorPoint = Vector2.new(0, 0.5)
-    MaxIcon.BackgroundTransparency = 1
-    MaxIcon.Image = "rbxthumb://type=Asset&id=10723376114&w=150&h=150"
-    MaxIcon.ImageColor3 = Color3.fromRGB(220, 180, 255)
-    MaxIcon.ScaleType = Enum.ScaleType.Fit
-    MaxIcon.Parent = MaxHeaderRow
-
-    local MaxTitle = Instance.new("TextLabel")
-    MaxTitle.Size = UDim2.new(1, -20, 1, 0)
-    MaxTitle.Position = UDim2.new(0, 20, 0, 0)
-    MaxTitle.BackgroundTransparency = 1
-    MaxTitle.Text = "MAX VERSION"
-    MaxTitle.TextColor3 = Color3.fromRGB(220, 180, 255)
-    MaxTitle.Font = Enum.Font.GothamBold
-    MaxTitle.TextSize = 11
-    MaxTitle.TextXAlignment = Enum.TextXAlignment.Left
-    MaxTitle.Parent = MaxHeaderRow
-
-    local MaxDesc = Instance.new("TextLabel")
-    MaxDesc.Size = UDim2.new(1, 0, 0, 36)
-    MaxDesc.BackgroundTransparency = 1
-    MaxDesc.Text = "Designed for standard / normal devices. Unlocks complete features and maximum capabilities."
-    MaxDesc.TextColor3 = Color3.fromRGB(210, 210, 210)
-    MaxDesc.Font = Enum.Font.Gotham
-    MaxDesc.TextSize = 9
-    MaxDesc.TextWrapped = true
-    MaxDesc.TextXAlignment = Enum.TextXAlignment.Left
-    MaxDesc.TextYAlignment = Enum.TextYAlignment.Top
-    MaxDesc.Parent = InfoContent
-
-    ---------------------------------------------------------
-    -- [2] RIGHT TOP FRAME: SELECTION MENU
-    ---------------------------------------------------------
-    local MainFrame = Instance.new("Frame")
-    MainFrame.Name = "MainFrame"
-    MainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-    MainFrame.Position = UDim2.new(0.5, 115, 0.5, -32)
-    MainFrame.Size = UDim2.new(0, 310, 0, 0)
-    MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-    MainFrame.BackgroundTransparency = 0.4 -- 40% Background Transparency
-    MainFrame.BorderSizePixel = 0
-    MainFrame.ClipsDescendants = true
-    MainFrame.Parent = ScreenGui
-
-    local MainCorner = Instance.new("UICorner")
-    MainCorner.CornerRadius = UDim.new(0, 10)
-    MainCorner.Parent = MainFrame
-
-    local MainStroke = Instance.new("UIStroke")
-    MainStroke.Thickness = 1.5
-    MainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    MainStroke.Parent = MainFrame
-
-    -- Header Frame
-    local Header = Instance.new("Frame")
-    Header.Name = "Header"
-    Header.Size = UDim2.new(1, 0, 0, 50)
-    Header.BackgroundTransparency = 1
-    Header.Parent = MainFrame
-
-    local Title = Instance.new("TextLabel")
-    Title.Name = "Title"
-    Title.Size = UDim2.new(1, 0, 0, 25)
-    Title.Position = UDim2.new(0, 0, 0, 10)
-    Title.BackgroundTransparency = 1
-    Title.Text = "LOUIS HUB PREMIUM"
-    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
-    Title.Font = Enum.Font.GothamBold
-    Title.TextSize = 14
-    Title.Parent = Header
-
-    local SubTitle = Instance.new("TextLabel")
-    SubTitle.Name = "SubTitle"
-    SubTitle.Size = UDim2.new(1, 0, 0, 15)
-    SubTitle.Position = UDim2.new(0, 0, 0, 30)
-    SubTitle.BackgroundTransparency = 1
-    SubTitle.Text = "Select version for " .. gameData.GameName
-    SubTitle.TextColor3 = Color3.fromRGB(190, 170, 220)
-    SubTitle.Font = Enum.Font.GothamSemibold
-    SubTitle.TextSize = 10
-    SubTitle.Parent = Header
-
-    -- Content Frame
-    local Content = Instance.new("Frame")
-    Content.Name = "Content"
-    Content.Size = UDim2.new(1, 0, 1, -50)
-    Content.Position = UDim2.new(0, 0, 0, 50)
-    Content.BackgroundTransparency = 1
-    Content.Parent = MainFrame
-
-    local UIListLayout = Instance.new("UIListLayout")
-    UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-    UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
-    UIListLayout.Padding = UDim.new(0, 8)
-    UIListLayout.Parent = Content
-
-    -- Option Buttons Construction
-    for idx, option in ipairs(gameData.Options) do
-        local Button = Instance.new("TextButton")
-        Button.Name = option.Name
-        Button.Size = UDim2.new(0, 275, 0, 38)
-        Button.BackgroundColor3 = Color3.fromRGB(25, 22, 32)
-        Button.BackgroundTransparency = 0.3
-        Button.BorderSizePixel = 0
-        Button.Text = option.Name
-        Button.TextColor3 = Color3.fromRGB(240, 240, 240)
-        Button.Font = Enum.Font.GothamBold
-        Button.TextSize = 11
-        Button.Parent = Content
-
-        local BtnCorner = Instance.new("UICorner")
-        BtnCorner.CornerRadius = UDim.new(0, 6)
-        BtnCorner.Parent = Button
-
-        local BtnStroke = Instance.new("UIStroke")
-        BtnStroke.Thickness = 1
-        BtnStroke.Color = Color3.fromRGB(60, 45, 80)
-        BtnStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        BtnStroke.Parent = Button
-
-        -- Hover Animations
-        Button.MouseEnter:Connect(function()
-            TweenService:Create(Button, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                BackgroundColor3 = Color3.fromRGB(50, 35, 75),
-                BackgroundTransparency = 0.15,
-                Size = UDim2.new(0, 280, 0, 38)
-            }):Play()
-            TweenService:Create(BtnStroke, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Color = Color3.fromRGB(180, 130, 240)
-            }):Play()
-        end)
-
-        Button.MouseLeave:Connect(function()
-            TweenService:Create(Button, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                BackgroundColor3 = Color3.fromRGB(25, 22, 32),
-                BackgroundTransparency = 0.3,
-                Size = UDim2.new(0, 275, 0, 38)
-            }):Play()
-            TweenService:Create(BtnStroke, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Color = Color3.fromRGB(60, 45, 80)
-            }):Play()
-        end)
-
-        Button.MouseButton1Down:Connect(function()
-            TweenService:Create(Button, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                BackgroundColor3 = Color3.fromRGB(70, 45, 95),
-                BackgroundTransparency = 0.05
-            }):Play()
-        end)
-
-        -- Close UI & Exit Blur Animation On Select
-        Button.MouseButton1Click:Connect(function()
-            -- Play Exit Tweens
-            local closeMain = TweenService:Create(MainFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = UDim2.new(0, 310, 0, 0)
-            })
-            local closeInfo = TweenService:Create(InfoFrame, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = UDim2.new(0, 230, 0, 0)
-            })
-            local closeBlur = TweenService:Create(BlurEffect, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-                Size = 0
-            })
-
-            closeMain:Play()
-            closeInfo:Play()
-            closeBlur:Play()
-
-            closeMain.Completed:Wait()
-            BlurEffect:Destroy()
-            ScreenGui:Destroy()
-            
-            onSelected(option)
-        end)
-    end
-
-    ---------------------------------------------------------
-    -- [3] RIGHT BOTTOM FRAME: DISCORD COMMUNITY FRAME
-    ---------------------------------------------------------
-    local DiscordFrame = Instance.new("TextButton")
-    DiscordFrame.Name = "DiscordFrame"
-    DiscordFrame.AnchorPoint = Vector2.new(0.5, 0)
-    DiscordFrame.Position = UDim2.new(0.5, 115, 0.5, (targetHeight / 2) - 22)
-    DiscordFrame.Size = UDim2.new(0, 310, 0, 52)
-    DiscordFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
-    DiscordFrame.BackgroundTransparency = 0.4 -- 40% Background Transparency
-    DiscordFrame.BorderSizePixel = 0
-    DiscordFrame.AutoButtonColor = false
-    DiscordFrame.Text = ""
-    DiscordFrame.ClipsDescendants = true
-    DiscordFrame.Parent = ScreenGui
-
-    local DiscordCorner = Instance.new("UICorner")
-    DiscordCorner.CornerRadius = UDim.new(0, 10)
-    DiscordCorner.Parent = DiscordFrame
-
-    local DiscordStroke = Instance.new("UIStroke")
-    DiscordStroke.Thickness = 1.5
-    DiscordStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-    DiscordStroke.Parent = DiscordFrame
-
-    -- Discord Icon via rbxthumb
-    local DiscordIcon = Instance.new("ImageLabel")
-    DiscordIcon.Name = "DiscordIcon"
-    DiscordIcon.Size = UDim2.new(0, 22, 0, 22)
-    DiscordIcon.Position = UDim2.new(0, 14, 0.5, 0)
-    DiscordIcon.AnchorPoint = Vector2.new(0, 0.5)
-    DiscordIcon.BackgroundTransparency = 1
-    DiscordIcon.Image = "rbxthumb://type=Asset&id=10734888228&w=150&h=150"
-    DiscordIcon.ImageColor3 = Color3.fromRGB(180, 140, 255)
-    DiscordIcon.ScaleType = Enum.ScaleType.Fit
-    DiscordIcon.Parent = DiscordFrame
-
-    -- Discord Title
-    local DiscordTitle = Instance.new("TextLabel")
-    DiscordTitle.Name = "Title"
-    DiscordTitle.Size = UDim2.new(1, -50, 0, 18)
-    DiscordTitle.Position = UDim2.new(0, 44, 0, 9)
-    DiscordTitle.BackgroundTransparency = 1
-    DiscordTitle.Text = "JOIN DISCORD COMMUNITY"
-    DiscordTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-    DiscordTitle.Font = Enum.Font.GothamBold
-    DiscordTitle.TextSize = 11
-    DiscordTitle.TextXAlignment = Enum.TextXAlignment.Left
-    DiscordTitle.Parent = DiscordFrame
-
-    -- Discord Subtitle / Link
-    local DiscordSubTitle = Instance.new("TextLabel")
-    DiscordSubTitle.Name = "SubTitle"
-    DiscordSubTitle.Size = UDim2.new(1, -50, 0, 14)
-    DiscordSubTitle.Position = UDim2.new(0, 44, 0, 27)
-    DiscordSubTitle.BackgroundTransparency = 1
-    DiscordSubTitle.Text = "https://discord.gg/xhxMeyzana"
-    DiscordSubTitle.TextColor3 = Color3.fromRGB(190, 170, 220)
-    DiscordSubTitle.Font = Enum.Font.Gotham
-    DiscordSubTitle.TextSize = 10
-    DiscordSubTitle.TextXAlignment = Enum.TextXAlignment.Left
-    DiscordSubTitle.Parent = DiscordFrame
-
-    -- Click Event: Auto-Copy Clipboard & Feedback
-    DiscordFrame.MouseButton1Click:Connect(function()
-        if setclipboard then
-            pcall(function()
-                setclipboard("https://discord.gg/xhxMeyzana")
-            end)
-        end
-
-        DiscordSubTitle.Text = "✓ Copied to Clipboard!"
-        DiscordSubTitle.TextColor3 = Color3.fromRGB(130, 255, 170)
-
-        task.delay(2, function()
-            if DiscordSubTitle and DiscordSubTitle.Parent then
-                DiscordSubTitle.Text = "https://discord.gg/xhxMeyzana"
-                DiscordSubTitle.TextColor3 = Color3.fromRGB(190, 170, 220)
-            end
-        end)
-    end)
-
-    -- Hover effect for Discord Button
-    DiscordFrame.MouseEnter:Connect(function()
-        TweenService:Create(DiscordFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            BackgroundColor3 = Color3.fromRGB(30, 25, 45),
-            BackgroundTransparency = 0.25
-        }):Play()
-    end)
-
-    DiscordFrame.MouseLeave:Connect(function()
-        TweenService:Create(DiscordFrame, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-            BackgroundColor3 = Color3.fromRGB(15, 15, 15),
-            BackgroundTransparency = 0.4
-        }):Play()
-    end)
-
-    ---------------------------------------------------------
-    -- [4] WHITE & PURPLE ANIMATED STROKE (LOOP)
-    ---------------------------------------------------------
-    task.spawn(function()
-        local colorWhite = Color3.fromRGB(255, 255, 255)
-        local colorPurple = Color3.fromRGB(170, 0, 255)
-        local timer = 0
-
-        while MainFrame and MainFrame.Parent do
-            timer = timer + 0.03
-            local alpha = (math.sin(timer) + 1) / 2
-            local animatedColor = colorWhite:Lerp(colorPurple, alpha)
-
-            MainStroke.Color = animatedColor
-            InfoStroke.Color = animatedColor
-            DiscordStroke.Color = animatedColor
-            task.wait(0.02)
-        end
-    end)
-
-    ---------------------------------------------------------
-    -- [5] EXECUTION ENTRANCE ANIMATIONS
-    ---------------------------------------------------------
-    TweenService:Create(MainFrame, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-        Size = UDim2.new(0, 310, 0, targetHeight)
-    }):Play()
-
-    TweenService:Create(InfoFrame, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-        Size = UDim2.new(0, 230, 0, targetHeight)
-    }):Play()
-end
-
--- [[ INITIALIZE ]]
-local isTimebombGame = false
-if GameData and GameData.GameName then
-    local nameLower = GameData.GameName:lower()
-    if nameLower:find("timebomb") or nameLower:find("time bomb") then
-        isTimebombGame = true
-    end
-end
-
--- Hanya Timebomb Duels yang memunculkan UI selektor versi
-if isTimebombGame and #GameData.Options > 1 then
-    CreateSelectorUI(GameData, function(selectedOption)
-        ExecuteScript(selectedOption)
-    end)
-else
-    -- Game lain (Blox Fruits, Muscle Legends, dll.) langsung jalan tanpa UI pemilihan
-    if GameData and GameData.Options and GameData.Options[1] then
-        ExecuteScript(GameData.Options[1])
-    end
+-- [[ INITIALIZE: DIRECT EXECUTION, NO VERSION SELECTOR ]]
+if GameData then
+    ExecuteScript(GameData)
 end

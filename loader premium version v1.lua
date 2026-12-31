@@ -1,5 +1,6 @@
 -- [[ LOUIS HUB: SIMPLIFIED HYBRID LOADER ]]
--- AUTH: Louis | VERSION: 1.8 (PREMIUM - WITH AUTO-DIRECT EXECUTION)
+-- AUTH: Louis | VERSION: 1.9 (PREMIUM - WITH AUTO-DIRECT EXECUTION)
+-- UPDATE 1.9: Added Murder Mystery 2 (MM2, Repo 2)
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -77,8 +78,22 @@ local SupportedGames = {
                 Repo = 2
             }
         }
+    },
+    -- Murder Mystery 2 | Place ID: 142823291 | Universe (Game) ID: 66654135
+    [142823291] = {
+        GameName = "Murder Mystery 2",
+        Options = {
+            {
+                Name = "MM2",
+                ScriptURL = "MM2_Hub_LouisHubUI.lua",
+                Repo = 2
+            }
+        }
     }
 }
+
+-- Alias Universe ID MM2, biar tetap kedetect lewat game.GameId
+SupportedGames[66654135] = SupportedGames[142823291]
 
 local CurrentPlaceID = game.PlaceId
 local CurrentUniverseID = game.GameId

@@ -42,6 +42,12 @@ local SupportedGames = {
         Name = "CAT&GAE",
         ScriptURL = "LouisHub_ChopEgg.lua",
         Repo = 2
+    }, 
+    [3623096087] = {
+        GameName = "Muscle Legends",
+        Name = "Muscle Legends",
+        ScriptURL = "MuscleLegends_LouisHub.lua",
+        Repo = 2
     },
     -- Murder Mystery 2 | Place ID: 142823291 | Universe (Game) ID: 66654135
     [142823291] = {

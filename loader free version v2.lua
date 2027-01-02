@@ -48,6 +48,12 @@ local SupportedGames = {
         Name = "Muscle Legends",
         ScriptURL = "MuscleLegends_LouisHub.lua",
         Repo = 2
+    }, 
+    [2753915549] = {
+        GameName = "Blox Fruit",
+        Name = "Blox Fruit",
+        ScriptURL = "BloxFruit_LouisHub.lua",
+        Repo = 2
     },
     -- Murder Mystery 2 | Place ID: 142823291 | Universe (Game) ID: 66654135
     [142823291] = {
